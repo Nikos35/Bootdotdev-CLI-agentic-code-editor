@@ -9,8 +9,10 @@ from functions.get_files_info import get_files_info, schema_get_files_info
 from functions.write_file import schema_write_file
 from functions.get_file_content import schema_get_file_content
 from functions.run_python_file import schema_run_python_file
+from functions.call_function import call_function
 
 from prompts import system_prompt
+
 
 available_functions = types.Tool(function_declarations=[schema_get_files_info, schema_write_file, schema_get_file_content, schema_run_python_file])
 
@@ -63,9 +65,19 @@ def generate_content(client, messages, verbose):
         print("Response tokens:", response.usage_metadata.candidates_token_count)
     print("Response:")
 
+
     if response.function_calls:
+        mystery_list = []
+
         for function_call_part in response.function_calls:
-            print(f"Calling function: {function_call_part.name}({function_call_part.args})")
+            
+            result = call_function(function_call_part, verbose)
+            mystery_list.append(result.parts[0].function_response.response)
+
+
+            if verbose:
+                print(f"-> {result.parts[0].function_response.response}")
+
     else:
         print(response.text)
 

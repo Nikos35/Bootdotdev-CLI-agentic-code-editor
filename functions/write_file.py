@@ -2,6 +2,7 @@ import os
 from google.genai import types
 
 def write_file(working_directory, file_path, content):
+    print(f'running! {file_path}, {content}')
     try:
 
         full_path = os.path.join(working_directory, file_path) # if the directory is outside the working directory, this will return the directory (correctly)
@@ -38,5 +39,4 @@ schema_write_file = types.FunctionDeclaration(
             ),
         },
     ),
-    # sds
 )
