@@ -3,7 +3,6 @@ from google.genai import types
 
 
 def get_files_info(working_directory, directory="."):
-
     try:
         full_path = os.path.join(working_directory, directory) # if the directory is outside the working directory, this will return the directory (correctly)
         abs_path = os.path.abspath(full_path)

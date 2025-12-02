@@ -13,6 +13,7 @@ from functions.call_function import call_function
 
 from prompts import system_prompt
 
+from config import MAX_AGENT_STEP
 
 available_functions = types.Tool(function_declarations=[schema_get_files_info, schema_write_file, schema_get_file_content, schema_run_python_file])
 
@@ -42,46 +43,58 @@ def main():
 
     user_prompt = ' '.join(args)
 
+
+    print(prompt_agent(api_key, user_prompt, verbose))
+
+
+def prompt_agent(api_key, prompt, verbose):
     if verbose:
         print(f"User prompt: {user_prompt}\n")
-
-
+        
+    client = genai.Client(api_key=api_key)
     messages = [
-        types.Content(role="user", parts=[types.Part(text=user_prompt)])
-    ]
+        types.Content(role="user", parts=[types.Part(text=prompt)])
+    ] 
+    step_count = 0
+    finished = False
+    response_token_count = 0
 
-    generate_content(client, messages, verbose)
+    def generate_content():
+        nonlocal client, messages, verbose, response_token_count
 
-
-def generate_content(client, messages, verbose):
-    response = client.models.generate_content(
+        response = client.models.generate_content(
         model="gemini-2.0-flash-001",
         contents=messages,
         config=types.GenerateContentConfig(
             tools=[available_functions], system_instruction=system_prompt),
-    )
-    if verbose:
-        print("Prompt tokens:", response.usage_metadata.prompt_token_count)
-        print("Response tokens:", response.usage_metadata.candidates_token_count)
-    print("Response:")
+        )
+        response_token_count += response.usage_metadata.candidates_token_count
+
+        for candidate in response.candidates:
+            messages.append(candidate.content)
+        
+        
+        if not response.function_calls:
+            print(response.text)
+            return True
+        else:
+
+            for function_call_part in response.function_calls:
+                function_call_result = call_function(function_call_part, verbose)
+                messages.append(types.Content(role="user", parts=[types.Part(text=str(function_call_result.parts[0].function_response.response))]))
 
 
-    if response.function_calls:
-        mystery_list = []
-
-        for function_call_part in response.function_calls:
+            return False
             
-            result = call_function(function_call_part, verbose)
-            mystery_list.append(result.parts[0].function_response.response)
 
-
-            if verbose:
-                print(f"-> {result.parts[0].function_response.response}")
-
-    else:
-        print(response.text)
-
-    
+    while step_count <= MAX_AGENT_STEP and not finished:
+        try:
+            finished = generate_content()
+        except Exception as e:
+            return f"error generating content: {e}"
+        step_count += 1
+    if verbose:
+        print(f'Response token count: {response_token_count}')
     
 
 if __name__ == "__main__":
