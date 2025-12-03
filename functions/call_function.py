@@ -4,6 +4,8 @@ from functions.run_python_file import run_python_file
 from functions.write_file import write_file
 from google.genai import types
 
+from config import WORKING_DIRECTORY
+import sys
 
 
 def call_function(function_call_part, verbose=False):
@@ -30,8 +32,10 @@ def call_function(function_call_part, verbose=False):
             ],
         )
 
-
-    function_result = functions[function_call_part.name]('./calculator', **function_call_part.args)
+    if WORKING_DIRECTORY == None or WORKING_DIRECTORY == "":
+        print(f'Working directory not set. Set it in config.py')
+        sys.exit(1)
+    function_result = functions[function_call_part.name](WORKING_DIRECTORY, **function_call_part.args)
 
     return types.Content(
         role="tool",

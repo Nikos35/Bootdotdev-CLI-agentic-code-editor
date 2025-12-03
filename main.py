@@ -49,7 +49,7 @@ def main():
 
 def prompt_agent(api_key, prompt, verbose):
     if verbose:
-        print(f"User prompt: {user_prompt}\n")
+        print(f"User prompt: {prompt}\n")
         
     client = genai.Client(api_key=api_key)
     messages = [
@@ -68,7 +68,8 @@ def prompt_agent(api_key, prompt, verbose):
         config=types.GenerateContentConfig(
             tools=[available_functions], system_instruction=system_prompt),
         )
-        response_token_count += response.usage_metadata.candidates_token_count
+        if not response.usage_metadata.candidates_token_count:
+            response_token_count += response.usage_metadata.candidates_token_count 
 
         for candidate in response.candidates:
             messages.append(candidate.content)
@@ -88,11 +89,12 @@ def prompt_agent(api_key, prompt, verbose):
             
 
     while step_count <= MAX_AGENT_STEP and not finished:
-        try:
-            finished = generate_content()
-        except Exception as e:
-            return f"error generating content: {e}"
+        if verbose:
+            print(f'agent is on step {step_count}')
+        finished = generate_content()
+
         step_count += 1
+
     if verbose:
         print(f'Response token count: {response_token_count}')
     
